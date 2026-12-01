@@ -373,7 +373,7 @@ def _say(caveat: Caveat) -> str:
         )
     if kind is CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY:
         return (
-            "The discount rate is built on the US 10-year Treasury, but this "
+            "The default discount rate is built on the US 10-year Treasury, but this "
             f"company's figures are in {caveat.subject}. The WACC and the fair "
             "value are therefore only indicative."
         )

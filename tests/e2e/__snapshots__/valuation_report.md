@@ -18,7 +18,7 @@ To change this file, re-record the fixtures (`python tests/e2e/record.py`) and r
 
 ## Notes
 
-- **7203.T**: the discount rate is built on the US 10-year Treasury, but this company's figures are in JPY. The WACC and the fair value are therefore only indicative.
+- **7203.T**: the default discount rate is built on the US 10-year Treasury, but this company's figures are in JPY. The WACC and the fair value are therefore only indicative.
 - **JPM** is in Financial Services, where a free-cash-flow DCF is the wrong tool. The app flags it and values it anyway.
 - **JPM**: the `wc_pct` default was clamped to fit its slider range, so the model is not valuing the company its own history describes.
 - **TSLA**: the reverse DCF found no revenue growth rate in its search range that reproduces the market price, and returned nothing rather than guessing.

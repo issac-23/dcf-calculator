@@ -44,7 +44,8 @@ class Caveat:
     # What the finding is about, when that varies: the sector for
     # WRONG_SECTOR, the assumption key for DEFAULT_CLAMPED, the reason for
     # WACC_NOT_DERIVED, why the company info was unavailable for
-    # QUOTE_FALLBACK, the currency code for US_RATE_FOR_FOREIGN_CURRENCY. Empty otherwise.
+    # QUOTE_FALLBACK, the currency code for US_RATE_FOR_FOREIGN_CURRENCY.
+    # Empty otherwise.
     subject: str = ""
 
 
