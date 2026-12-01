@@ -133,6 +133,7 @@ def test_a_stable_company_values_near_its_market_price_and_the_page_renders():
     at = load_via_the_button("JNJ")
     assert_page_shows_the_reports_fair_value(at, "JNJ")
     assert_page_shows_the_verdict(at, "undervalued")
+    assert "US 10-year Treasury" not in " ".join(w.value for w in at.warning)
     text = page_text(at)
     for section in ("Valuation", "Free cash flow projection", "Reverse DCF",
                     "Sensitivity analysis", "Cost of capital"):
@@ -199,6 +200,9 @@ def test_a_stable_company_values_near_its_market_price_and_the_page_renders():
     assert company.currency == "JPY"
     expected = report.evaluate("7203.T").valuation.result.fair_value_per_share
     money = {m.label: m.value for m in at.metric}
+    # The rate behind it is the US Treasury, and the warning names the yen.
+    warnings = " ".join(w.value for w in at.warning)
+    assert "US 10-year Treasury" in warnings and "figures are in JPY" in warnings
     assert money["Fair value / share"] == f"JPY {expected:,.2f}"
     assert money["Current price"] == f"JPY {company.current_price:,.2f}"
     for label in ("Enterprise value", "Equity value", "Net debt"):
@@ -457,6 +461,7 @@ def test_yahoo_not_answering_for_company_info_keeps_the_valuation_or_says_so(
     assert company.currency is None
 
     caveats = [c.kind for c in report_caveats(at)]
+    assert CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY not in caveats
     assert caveats.count(CaveatKind.QUOTE_FALLBACK) == 1
     warnings = " ".join(w.value for w in at.warning)
     assert "balance sheet" in warnings and "price history" in warnings

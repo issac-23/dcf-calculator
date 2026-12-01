@@ -35,6 +35,7 @@ class CaveatKind(Enum):
     NEGATIVE_EQUITY = "negative_equity"
     WACC_NOT_DERIVED = "wacc_not_derived"
     DEBT_COST_UNKNOWN = "debt_cost_unknown"
+    US_RATE_FOR_FOREIGN_CURRENCY = "us_rate_for_foreign_currency"
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,8 @@ class Caveat:
     # What the finding is about, when that varies: the sector for
     # WRONG_SECTOR, the assumption key for DEFAULT_CLAMPED, the reason for
     # WACC_NOT_DERIVED, why the company info was unavailable for
-    # QUOTE_FALLBACK. Empty otherwise.
+    # QUOTE_FALLBACK, the currency code for US_RATE_FOR_FOREIGN_CURRENCY.
+    # Empty otherwise.
     subject: str = ""
 
 
@@ -76,6 +78,8 @@ def find_caveats(
         found.append(Caveat(CaveatKind.DEBT_UNREPORTED))
     if company.total_cash is None:
         found.append(Caveat(CaveatKind.CASH_UNREPORTED))
+    if company.currency and company.currency != "USD":
+        found.append(Caveat(CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY, company.currency))
     margin = company.historical_operating_margin
     if margin is not None and margin < 0:
         found.append(Caveat(CaveatKind.NEGATIVE_MARGIN))

@@ -371,6 +371,12 @@ def _say(caveat: Caveat) -> str:
             "The figure above is the cost of equity only, which understates WACC for "
             "a leveraged company."
         )
+    if kind is CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY:
+        return (
+            "The default discount rate is built on the US 10-year Treasury, but this "
+            f"company's figures are in {caveat.subject}. The WACC and the fair "
+            "value are therefore only indicative."
+        )
     if kind is CaveatKind.NO_IMPLIED_GROWTH:
         low, high = valuation.implied.search_range
         return (
@@ -423,6 +429,7 @@ for kind in (
     CaveatKind.NEGATIVE_MARGIN,
     CaveatKind.NEGATIVE_TERMINAL_FCF,
     CaveatKind.NEGATIVE_EQUITY,
+    CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY,
 ):
     for caveat in valuation.caveats_of(kind):
         st.warning(_say(caveat))

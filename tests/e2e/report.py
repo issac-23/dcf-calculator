@@ -138,6 +138,12 @@ def _say(caveat: Caveat) -> str:
             ": debt is reported but its cost is not, so the WACC is the cost "
             "of equity alone and understates the cost of capital."
         )
+    if kind is CaveatKind.US_RATE_FOR_FOREIGN_CURRENCY:
+        return (
+            ": the default discount rate is built on the US 10-year Treasury, but this "
+            f"company's figures are in {caveat.subject}. The WACC and the fair "
+            "value are therefore only indicative."
+        )
     raise ValueError(f"no wording for {kind}")
 
 
