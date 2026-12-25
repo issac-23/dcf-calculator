@@ -166,7 +166,7 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
         or info.get("previousClose")
     )
 
-    revenue_base = _latest_row(financials, "Total Revenue")
+    revenue_base = _latest_row(financials, *_REVENUE_ROWS)
     if revenue_base is None or revenue_base <= 0:
         if financials_failure:
             raise _source_unreachable(symbol, "financials", financials_failure)
@@ -380,16 +380,15 @@ def _coerce_float(x, default: Optional[float] = None) -> Optional[float]:
         return default
 
 
-def _latest_row(df: pd.DataFrame, label: str) -> Optional[float]:
-    """Return the most recent annual value for a row label, or None."""
-    if df.empty or label not in df.index:
-        return None
-    series = df.loc[label].dropna()
-    if series.empty:
-        return None
-    # yfinance columns are sorted newest-first; defend against future changes.
-    sorted_series = series.sort_index(ascending=False)
-    return _coerce_float(sorted_series.iloc[0])
+# Many foreign filers report "Operating Revenue" with no "Total Revenue" row.
+_REVENUE_ROWS = ("Total Revenue", "Operating Revenue")
+
+
+def _latest_row(df: pd.DataFrame, *labels: str) -> Optional[float]:
+    """Return the most recent annual value for the first row label present, or None."""
+    series = _row_series(df, *labels)
+    # _row_series sorts oldest-first, so the latest value is last.
+    return None if series is None else _coerce_float(series.iloc[-1])
 
 
 def _row_series(df: pd.DataFrame, *labels: str) -> Optional[pd.Series]:
@@ -406,7 +405,7 @@ def _row_series(df: pd.DataFrame, *labels: str) -> Optional[pd.Series]:
 
 def _historical_averages(financials: pd.DataFrame, cashflow: pd.DataFrame) -> dict:
     """Compute mean ratios across available historical years."""
-    revenue = _row_series(financials, "Total Revenue", "Operating Revenue")
+    revenue = _row_series(financials, *_REVENUE_ROWS)
     op_income = _row_series(financials, "Operating Income", "EBIT")
     tax_provision = _row_series(financials, "Tax Provision")
     pretax = _row_series(financials, "Pretax Income")

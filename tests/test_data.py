@@ -90,6 +90,15 @@ def _full_fixture():
     return FakeTicker(info=info, financials=financials, cashflow=cashflow)
 
 
+def test_operating_revenue_row_is_enough_for_the_revenue_base():
+    # Many foreign filers have "Operating Revenue" and no "Total Revenue" row.
+    t = _full_fixture()
+    t.financials = t.financials.rename(index={"Total Revenue": "Operating Revenue"})
+    cd = build_company_data("TEST", t)
+    assert cd.revenue_base == 400_000
+    assert cd.historical_revenue_growth == pytest.approx((400 / 350) ** (1 / 3) - 1)
+
+
 # ----- happy path ----------------------------------------------------------
 
 
