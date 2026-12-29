@@ -440,7 +440,7 @@ def test_yahoo_not_answering_for_company_info_keeps_the_valuation_or_says_so(
     assert company is not None, "a dead .info must not cost the valuation"
     assert not at.error, "; ".join(e.value for e in at.error)
     fair = next(m.value for m in at.metric if m.label == "Fair value / share")
-    assert fair.startswith("$"), fair
+    assert not fair.startswith("$"), fair  # currency unverified: no symbol
 
     # Shares come from the balance sheet, the price from the last close.
     shares = recorded.balance_sheet.loc["Ordinary Shares Number"].dropna().iloc[0]
@@ -448,13 +448,15 @@ def test_yahoo_not_answering_for_company_info_keeps_the_valuation_or_says_so(
     assert company.shares_outstanding == shares
     assert company.current_price == pytest.approx(last_close)
     shown_price = next(m.value for m in at.metric if m.label == "Current price")
-    assert shown_price == f"${last_close:,.2f}"
+    assert shown_price == f"{last_close:,.2f}"
     assert company.name == "AAPL" and company.sector == "" and company.beta is None
-    # The fallback has no currency code, so it keeps the dollar sign.
-    assert company.currency is None
+    # The fallback has no currency code and cannot verify the reporting
+    # currency, so it shows no symbol and says why.
+    assert company.currency is None and company.currency_unverified
 
     caveats = [c.kind for c in report_caveats(at)]
     assert caveats.count(CaveatKind.QUOTE_FALLBACK) == 1
+    assert caveats.count(CaveatKind.CURRENCY_UNVERIFIED) == 1
     warnings = " ".join(w.value for w in at.warning)
     assert "balance sheet" in warnings and "price history" in warnings
     assert reason in warnings
