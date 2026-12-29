@@ -197,3 +197,31 @@ def test_implied_growth_returns_none_when_price_is_flat_in_growth():
     )
     flat_price = run_dcf(inputs).fair_value_per_share
     assert implied_revenue_growth(inputs, flat_price) is None
+
+
+# ----- sensitivity axes ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "wacc, growth",
+    [
+        (0.0525, 0.0225),  # WACC below 6.5%, growth between the old 0.5% steps
+        (0.04, 0.0),  # slider minimum WACC, minimum growth
+        (0.04, 0.05),  # g above WACC: its own cell is blank
+        (0.20, 0.05),  # slider maxima
+        (0.09, 0.025),
+    ],
+)
+def test_sensitivity_grid_contains_the_chosen_inputs_and_matches_the_headline(wacc, growth):
+    from dcf.valuation import _sensitivity
+
+    inputs = _base_inputs(wacc=wacc, terminal_growth=growth)
+    s = _sensitivity(inputs)
+    wi = next(i for i, w in enumerate(s.wacc) if math.isclose(w, wacc, abs_tol=1e-9))
+    gi = next(i for i, g in enumerate(s.terminal_growth) if math.isclose(g, growth, abs_tol=1e-9))
+    cell = s.fair_value[wi][gi]
+    if growth >= wacc:
+        assert math.isnan(cell)
+    else:
+        assert cell == pytest.approx(run_dcf(inputs).fair_value_per_share)
+    assert wi == len(s.wacc) // 2, "WACC axis is centred on the chosen value"
