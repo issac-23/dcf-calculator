@@ -96,7 +96,28 @@ _PLOT_LAYOUT = dict(
 # source is never served for another.
 @st.cache_data(ttl=3600, show_spinner=False)
 def _cached_fetch(ticker: str, source: str) -> CompanyData:
-    return fetch_company_data(load_source(), ticker)
+    company = fetch_company_data(load_source(), ticker)
+    if company.quote_fallback or company.shares_fallback:
+        # A Yahoo blip must not be served to everyone for an hour. Streamlit
+        # does not cache a raised exception, so hand the result out through one.
+        raise _DegradedFetch(company)
+    return company
+
+
+class _DegradedFetch(Exception):
+    """A usable but degraded company (no live quote or share count): shown to
+    this user, never cached."""
+
+    def __init__(self, company: CompanyData):
+        super().__init__("degraded company data")
+        self.company = company
+
+
+def _fetch(ticker: str, source: str) -> CompanyData:
+    try:
+        return _cached_fetch(ticker, source)
+    except _DegradedFetch as degraded:
+        return degraded.company
 
 
 class _QuoteNotLive(Exception):
@@ -180,7 +201,7 @@ if "company" not in st.session_state:
 if load_clicked and ticker_input:
     try:
         with st.spinner(f"Fetching {ticker_input}..."):
-            st.session_state.company = _cached_fetch(ticker_input, source_spec())
+            st.session_state.company = _fetch(ticker_input, source_spec())
     except DataFetchError as e:
         st.session_state.company = None
         st.error(str(e))
