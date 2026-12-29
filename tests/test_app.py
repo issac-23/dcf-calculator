@@ -47,7 +47,6 @@ def _fake_company(**overrides) -> CompanyData:
         historical_tax_rate=0.19,
         historical_capex_pct=0.04,
         historical_da_pct=0.05,
-        historical_wc_pct=0.02,
         # Enough for the CAPM derivation to succeed, so the WACC panel is on
         # the rendered path rather than skipped.
         beta=1.1,
@@ -97,6 +96,15 @@ def test_negative_historical_margin_warns_before_it_shows_a_negative_value():
     page has to say why instead of presenting it as a verdict."""
     at = _run(_fake_company(historical_operating_margin=-0.08))
     assert any("margin is negative" in w.value for w in at.warning)
+
+
+def test_a_clamped_default_is_named_in_the_sidebar():
+    """A historical average outside its slider's range is clipped; the sidebar
+    has to say which input, and only that one."""
+    at = _run(_fake_company(historical_capex_pct=0.5))
+    notices = " ".join(i.value for i in at.sidebar.info)
+    assert "Capex / revenue" in notices
+    assert "Operating margin" not in notices
 
 
 def test_debt_without_interest_expense_warns_about_understating_wacc():

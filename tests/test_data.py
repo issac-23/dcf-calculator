@@ -99,6 +99,18 @@ def test_operating_revenue_row_is_enough_for_the_revenue_base():
     assert cd.historical_revenue_growth == pytest.approx((400 / 350) ** (1 / 3) - 1)
 
 
+def test_working_capital_default_ignores_the_cash_flow_line():
+    """The cash-flow "Change In Working Capital" is a yearly flow with the sign
+    of cash impact; the slider is a balance. Seeding one from the other gave
+    -1.6% for AAPL. Until a clean balance is available the default is generic."""
+    from dcf.assumptions import ASSUMPTIONS, seed_inputs
+
+    cd = build_company_data("TEST", _full_fixture())
+    assert not hasattr(cd, "historical_wc_pct")
+    seeded = seed_inputs(cd, risk_free=0.04, erp=0.05).inputs
+    assert seeded.wc_pct == pytest.approx(ASSUMPTIONS["wc_pct"].fallback / 100)
+
+
 # ----- happy path ----------------------------------------------------------
 
 

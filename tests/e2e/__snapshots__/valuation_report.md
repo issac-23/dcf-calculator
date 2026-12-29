@@ -10,16 +10,16 @@ To change this file, re-record the fixtures (`python tests/e2e/record.py`) and r
 
 | Ticker | Recorded | Beta | WACC | Hist. growth | Market | Model | Gap | TV share | Implied growth |
 |---|---|---|---|---|---|---|---|---|---|
-| JNJ | 2026-09-27 | 0.23 | 6.03% | 5.6% | $271.22 | $310.25 | 14.4% | 85.2% | 2.8% |
-| 7203.T | 2026-11-25 | 0.38 | 4.00% | 10.9% | JPY 3,406.00 | JPY 3,814.78 | 12.0% | 93.9% | 10.0% |
-| JPM | 2026-09-27 | 0.97 | 7.52% | 12.5% | $343.06 | $348.14 | 1.5% | 81.7% | 12.1% |
-| AAPL | 2026-09-27 | 1.08 | 10.49% | 1.8% | $341.07 | $89.43 | -73.8% | 68.4% | 36.2% |
-| TSLA | 2026-09-27 | 1.84 | 14.27% | 5.2% | $372.11 | $19.61 | -94.7% | 59.4% | **none found** |
+| JNJ | 2026-09-27 | 0.23 | 6.03% | 5.6% | $271.22 | $306.53 | 13.0% | 85.2% | 2.9% |
+| 7203.T | 2026-11-25 | 0.38 | 4.00% | 10.9% | JPY 3,406.00 | JPY 762.94 | -77.6% | 93.9% | **none found** |
+| JPM | 2026-09-27 | 0.97 | 7.52% | 12.5% | $343.06 | $319.57 | -6.8% | 81.7% | 14.8% |
+| AAPL | 2026-09-27 | 1.08 | 10.49% | 1.8% | $341.07 | $89.20 | -73.8% | 68.4% | 37.3% |
+| TSLA | 2026-09-27 | 1.84 | 14.27% | 5.2% | $372.11 | $19.21 | -94.8% | 59.4% | **none found** |
 
 ## Notes
 
+- **7203.T**: the reverse DCF found no revenue growth rate in its search range that reproduces the market price, and returned nothing rather than guessing.
 - **JPM** is in Financial Services, where a free-cash-flow DCF is the wrong tool. The app flags it and values it anyway.
-- **JPM**: the `wc_pct` default was clamped to fit its slider range, so the model is not valuing the company its own history describes.
 - **TSLA**: the reverse DCF found no revenue growth rate in its search range that reproduces the market price, and returned nothing rather than guessing.
 
 ## Not valued

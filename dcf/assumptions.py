@@ -87,7 +87,7 @@ _SPECS = (
     ),
     Assumption(
         "wc_pct", "Working capital / revenue", 2.0, -10.0, 30.0, 0.5,
-        "operating", history="historical_wc_pct",
+        "operating",
         help=(
             "Working capital balance as a percent of revenue. Year-over-year "
             "changes drive ΔWC in the FCF calc."
@@ -222,6 +222,8 @@ def seed_inputs(
         terminal_growth=ASSUMPTIONS["terminal_growth"].fallback / 100,
         wacc=seeded_wacc_pct(breakdown) / 100,
         projection_years=ASSUMPTIONS["projection_years"].fallback,
+        # No history seeds this one: see LIMITATIONS.md section 6.
+        wc_pct=ASSUMPTIONS["wc_pct"].fallback / 100,
         **fields,
     )
     return SeededAssumptions(inputs, breakdown, reason, clamped_from_history(company))

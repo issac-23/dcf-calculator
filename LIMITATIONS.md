@@ -110,38 +110,22 @@ monotonically with growth and returned a confident −50% in cases like this; it
 now reads the slope off the bracket endpoints and gives up when the price is
 genuinely unreachable.
 
-## 6. The working-capital default is a cash-flow line read as a balance
+## 6. The working-capital slider has no data behind it
 
-`dcf/data.py` seeds the "Working capital / revenue" slider from the cash-flow
-statement's `Change In Working Capital` divided by revenue. That is a *flow*: how
-much cash working capital absorbed or released in a year. `dcf/engine.py` treats
-the same number as a *balance*: `prev_wc = revenue_base × wc_pct`, with
-ΔWC the change in that balance, and the slider's help text says "Working capital
-balance". Two things follow, both confirmed against the recorded fixtures:
+The "Working capital / revenue" slider used to be seeded from the cash-flow
+statement's `Change In Working Capital` over revenue. That is a yearly flow with
+the sign of cash impact, while the engine reads the slider as a balance
+(`prev_wc = revenue_base × wc_pct`), so the seed was the wrong quantity with the
+wrong sign (JNJ −3.4%, AAPL −1.6%, TSLA −1.5%, JPM −49.6%).
 
-- **It is the wrong quantity.** A balance of `w` percent of revenue growing at
-  `g` absorbs about `w × g` of revenue in cash. A yearly flow of that size is a
-  different number, so the default describes nothing the engine uses.
-- **The sign is inverted.** yfinance reports cash impact, so a *negative*
-  `Change In Working Capital` means working capital grew and cash was consumed.
-  JNJ's 2025 line is −$12.7B alongside negative inventory (−$1.5B) and receivable
-  (−$1.8B) changes. The engine reads a negative `wc_pct` as a balance that
-  releases cash as revenue grows.
-
-Seeded defaults from the recordings: JNJ −3.4%, AAPL −1.6%, TSLA −1.5%, and
-JPM −49.6%, which clamps to the slider's −10%. Year to year the JNJ ratio swings
-from −13.5% to +2.9%, which is a flow's behaviour, not a balance's.
-
-The effect on the answer is small for ordinary companies because the engine only
-charges `wc_pct × Δrevenue`. Setting the default to zero moves JNJ −0.8%, AAPL
-−0.1%, TSLA −0.9%; flipping its sign moves them −1.5%, −0.2% and −1.8%. It is
-large only for JPM (−6.8% at zero, −13.7% flipped), where the cash-flow lines are
-not meaningful for a bank anyway.
-
-This is not fixed. A correct default needs the balance sheet (current assets less
-current liabilities, over revenue), which neither `build_company_data` nor the
-recorded fixtures contain, and re-recording is out of bounds for a review fix.
-Until then treat the slider as a plain assumption and leave it near zero.
+The seed is removed: the slider opens on a generic 2% and is a plain assumption.
+A balance-sheet seed was considered and rejected. Yahoo's `Working Capital` row
+includes cash and short-term debt, which `net_debt` already counts, and a clean
+operating figure (current assets and liabilities without cash and debt) is not
+reliably present: the recorded JNJ, JPM and TSLA balance sheets have none of
+those rows, and where it can be computed it swings from −54% (AAPL) to +20%
+(Toyota) of revenue. The default only moves the answer by `wc_pct × Δrevenue`,
+so treat it as an assumption and leave it near zero for most companies.
 
 ## What this model is for
 
