@@ -145,6 +145,7 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
     # `.info` and no statements, and has to keep failing as "not found".
     quote_fallback: Optional[str] = None
     currency_unverified = False
+    fallback_currency = ""
     if not financials.empty and not _has_quote_fields(info):
         quote_fallback = info_failure or _EMPTY_INFO_REASON
         # A near-empty response can still name both currencies.
@@ -153,6 +154,7 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
             _currency_code(info.get("currency"))
             and _currency_code(info.get("currency")) == _currency_code(info.get("financialCurrency"))
         )
+        fallback_currency = _currency_code(info.get("currency")) if not currency_unverified else ""
         info = {}
 
     # A fetch that raised is the data source failing to answer, which says
@@ -256,7 +258,7 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
         is_dcf_inappropriate=sector in _DCF_INAPPROPRIATE_SECTORS,
         quote_fallback=quote_fallback,
         shares_fallback=shares_fallback,
-        currency=_currency_code(info.get("currency")) or None,
+        currency=_currency_code(info.get("currency")) or fallback_currency or None,
         currency_unverified=currency_unverified,
     )
 

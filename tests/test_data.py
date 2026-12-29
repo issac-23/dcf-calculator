@@ -487,3 +487,20 @@ def test_adr_whose_partial_info_names_both_currencies_is_still_refused():
 def test_a_complete_company_is_not_marked_currency_unverified():
     cd = build_company_data("TEST", _full_fixture())
     assert not cd.currency_unverified
+
+
+def test_fallback_whose_partial_info_confirms_a_non_usd_currency_keeps_it():
+    from tests.e2e import replay
+
+    class JpyInfoTicker(replay.RecordedTicker):
+        @property
+        def info(self):
+            return {"currency": "JPY", "financialCurrency": "JPY"}
+
+        @info.setter
+        def info(self, value):
+            pass
+
+    cd = build_company_data("7203.T", replay.load("7203.T", JpyInfoTicker))
+    assert cd.quote_fallback and not cd.currency_unverified
+    assert cd.currency == "JPY", "a verified currency must label the money"
