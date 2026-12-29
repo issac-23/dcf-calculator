@@ -329,14 +329,11 @@ def test_a_bank_is_flagged_as_the_wrong_shape_for_this_model():
     assert "financial" in warnings or "dcf" in warnings
     assert "Valuation" in page_text(at), "it should still render a valuation"
 
-    # JPM's recorded working-capital history sits far outside the slider's
-    # range, so the default is clamped. The sidebar has to say which input.
+    # Nothing in JPM's recorded history is outside a slider's range any more
+    # (the working-capital seed that used to be was removed), so no input is
+    # reported as clamped. The notice itself is covered in tests/test_app.py.
     notices = " ".join(i.value for i in at.sidebar.info)
-    assert "Working capital / revenue" in notices, (
-        "a clamped default must be named in the sidebar, not applied silently"
-    )
-    assert "Operating margin" not in notices, "only clamped inputs should be named"
-
+    assert "clamped" not in notices.lower()
 
 @pytest.mark.parametrize(
     "symbol, needles",

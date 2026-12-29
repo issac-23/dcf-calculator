@@ -88,7 +88,6 @@ class CompanyData:
     historical_tax_rate: Optional[float]
     historical_capex_pct: Optional[float]
     historical_da_pct: Optional[float]
-    historical_wc_pct: Optional[float]
 
     is_dcf_inappropriate: bool
 
@@ -240,7 +239,6 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
         historical_tax_rate=hist["tax_rate"],
         historical_capex_pct=hist["capex_pct"],
         historical_da_pct=hist["da_pct"],
-        historical_wc_pct=hist["wc_pct"],
         is_dcf_inappropriate=sector in _DCF_INAPPROPRIATE_SECTORS,
         quote_fallback=quote_fallback,
         shares_fallback=shares_fallback,
@@ -416,7 +414,6 @@ def _historical_averages(financials: pd.DataFrame, cashflow: pd.DataFrame) -> di
         "Depreciation Amortization Depletion",
         "Reconciled Depreciation",
     )
-    delta_wc = _row_series(cashflow, "Change In Working Capital")
 
     revenue_growth = None
     if revenue is not None and len(revenue) >= 2:
@@ -436,7 +433,6 @@ def _historical_averages(financials: pd.DataFrame, cashflow: pd.DataFrame) -> di
         capex_pct = abs(capex_pct)
 
     da_pct = _safe_ratio_mean(da, revenue)
-    wc_pct = _safe_ratio_mean(delta_wc, revenue)
 
     return {
         "revenue_growth": revenue_growth,
@@ -444,7 +440,6 @@ def _historical_averages(financials: pd.DataFrame, cashflow: pd.DataFrame) -> di
         "tax_rate": tax_rate,
         "capex_pct": capex_pct,
         "da_pct": da_pct,
-        "wc_pct": wc_pct,
     }
 
 
