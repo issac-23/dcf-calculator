@@ -137,3 +137,39 @@ def test_terminal_growth_at_or_above_wacc_shows_an_error_not_a_traceback():
     assert not at.exception, "; ".join(str(e.value) for e in at.exception)
     assert any("strictly less than wacc" in e.value for e in at.error)
     assert "Valuation" not in " ".join(m.value for m in at.markdown)
+
+
+# ----- fetch cache ----------------------------------------------------------
+
+
+def _load_twice(monkeypatch, company: CompanyData) -> int:
+    """Click "Load financials" in two separate runs; return how many times the
+    (patched) data source was actually asked."""
+    import streamlit as st
+
+    calls = []
+
+    def fake_fetch(source, ticker):
+        calls.append(ticker)
+        return company
+
+    monkeypatch.setattr("dcf.market.fetch_company_data", fake_fetch)
+    st.cache_data.clear()
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    at.sidebar.text_input[0].set_value("TEST")
+    for _ in range(2):
+        at.sidebar.button[0].click().run()
+        assert not at.exception, "; ".join(str(e.value) for e in at.exception)
+    return len(calls)
+
+
+def test_a_complete_company_is_cached_between_loads(monkeypatch):
+    assert _load_twice(monkeypatch, _fake_company()) == 1
+
+
+def test_a_degraded_company_is_not_cached(monkeypatch):
+    """One Yahoo blip (no quote, or no share count) must not pin the degraded
+    answer for every user for the cache's hour: the next load asks again."""
+    assert _load_twice(monkeypatch, _fake_company(quote_fallback="429")) == 2
+    assert _load_twice(monkeypatch, _fake_company(shares_fallback="no shares")) == 2
