@@ -21,7 +21,6 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import List, Literal, Mapping, Optional
 
-import numpy as np
 
 from dcf.assumptions import ASSUMPTIONS, seed_inputs
 from dcf.caveats import Caveat, CaveatKind, find_caveats
@@ -197,8 +196,10 @@ def _implied_growth(inputs: DCFInputs, company: CompanyData) -> ImpliedGrowth:
 
 
 def _sensitivity(inputs: DCFInputs) -> Sensitivity:
-    wacc = np.round(
-        np.arange(max(0.04, inputs.wacc - 0.025), inputs.wacc + 0.026, 0.005), 4
-    ).tolist()
-    growth = np.round(np.arange(0.0, 0.041, 0.005), 4).tolist()
+    # Both axes are built around the chosen value, which stays exactly on the
+    # grid, so the middle cell is the headline fair value.
+    wacc = [inputs.wacc + k * 0.005 for k in range(-5, 6)]
+    growth = [
+        g for g in (inputs.terminal_growth + k * 0.005 for k in range(-4, 5)) if g >= -1e-12
+    ]
     return Sensitivity(wacc, growth, sensitivity_grid(inputs, wacc, growth))
