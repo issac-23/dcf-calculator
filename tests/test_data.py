@@ -441,3 +441,49 @@ def test_a_price_in_minor_units_is_refused_not_valued(trading, reporting):
     fix.info = {**fix.info, "currency": trading, "financialCurrency": reporting}
     with pytest.raises(DataFetchError, match=reporting):
         build_company_data("TEST", fix)
+
+
+# ----- currency when `.info` does not answer ----------------------------------
+
+
+def _tsm(ticker_class):
+    from tests.e2e import replay
+
+    return replay.load("TSM", ticker_class)
+
+
+def test_adr_with_a_dead_info_call_is_valued_but_marked_currency_unverified():
+    """TSM reports in TWD and trades in USD. With `.info` raising nothing says
+    so, and the guard used to pass on an empty dict: a TWD valuation against a
+    USD price, shown with a dollar sign. The fallback stays (it is how the app
+    works behind Yahoo's datacenter block) but the currency is flagged."""
+    from tests.e2e import replay
+
+    for ticker_class in (replay.RefusedInfoTicker, replay.EmptyInfoTicker):
+        cd = build_company_data("TSM", _tsm(ticker_class))
+        assert cd.quote_fallback
+        assert cd.currency_unverified
+        kinds = [c.kind for c in find_caveats(cd, None, None, (), None)]
+        assert CaveatKind.CURRENCY_UNVERIFIED in kinds
+
+
+def test_adr_whose_partial_info_names_both_currencies_is_still_refused():
+    from tests.e2e import replay
+
+    class PartialInfoTicker(replay.RecordedTicker):
+        @property
+        def info(self):
+            return {"currency": "USD", "financialCurrency": "TWD"}
+
+        @info.setter
+        def info(self, value):
+            pass
+
+    tk = _tsm(PartialInfoTicker)
+    with pytest.raises(DataFetchError, match="TWD"):
+        build_company_data("TSM", tk)
+
+
+def test_a_complete_company_is_not_marked_currency_unverified():
+    cd = build_company_data("TEST", _full_fixture())
+    assert not cd.currency_unverified

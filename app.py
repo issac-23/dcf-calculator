@@ -194,7 +194,8 @@ if company is None:
     st.info("Enter a ticker in the sidebar and click **Load financials** to begin.")
     st.stop()
 
-_PREFIX = currency_prefix(company.currency)
+# No symbol at all when the currency is unverified: a "$" would assert one.
+_PREFIX = "" if company.currency_unverified else currency_prefix(company.currency)
 
 
 # ----- sidebar: assumptions (only after a company is loaded) ----------------
@@ -324,6 +325,16 @@ def _say(caveat: Caveat) -> str:
             f"({caveat.subject}), so shares outstanding come from the latest "
             "balance sheet. The price is still Yahoo's."
         )
+    if kind is CaveatKind.CURRENCY_UNVERIFIED:
+        return (
+            "Currency unverified: Yahoo's company info is the only place that "
+            "says which currency the financial statements are in, and it did "
+            "not answer. If this company reports in a different currency than "
+            "its price is quoted in (an ADR such as TSM), every figure below "
+            "is wrong by the exchange rate. Amounts are shown without a "
+            "currency symbol for that reason. Check the filings before "
+            "trusting the value."
+        )
     if kind is CaveatKind.WRONG_SECTOR:
         return (
             f"DCF is unreliable for {caveat.subject.lower()} companies. "
@@ -417,6 +428,7 @@ with header_right:
 for kind in (
     CaveatKind.QUOTE_FALLBACK,
     CaveatKind.SHARES_FALLBACK,
+    CaveatKind.CURRENCY_UNVERIFIED,
     CaveatKind.DEBT_UNREPORTED,
     CaveatKind.CASH_UNREPORTED,
     CaveatKind.WRONG_SECTOR,

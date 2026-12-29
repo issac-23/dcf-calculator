@@ -137,3 +137,15 @@ def test_terminal_growth_at_or_above_wacc_shows_an_error_not_a_traceback():
     assert not at.exception, "; ".join(str(e.value) for e in at.exception)
     assert any("strictly less than wacc" in e.value for e in at.error)
     assert "Valuation" not in " ".join(m.value for m in at.markdown)
+
+
+def test_adr_with_a_dead_info_call_shows_the_currency_caveat_and_no_dollar_sign():
+    """TSM (statements in TWD, price in USD) with `.info` answering 429 used to
+    show 'undervalued' with a dollar prefix and no warning."""
+    tk = replay.load("TSM", replay.RefusedInfoTicker)
+    at = _run(build_company_data("TSM", tk))
+    warnings = " ".join(w.value for w in at.warning)
+    assert "Currency unverified" in warnings
+    for label in ("Current price", "Fair value / share"):
+        shown = next(m.value for m in at.metric if m.label == label)
+        assert "$" not in shown, (label, shown)

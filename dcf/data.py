@@ -113,6 +113,11 @@ class CompanyData:
     # unknown.
     currency: Optional[str] = None
 
+    # Set when the reporting currency could not be checked against the price's:
+    # `.info` is the only place Yahoo gives it, so the balance-sheet fallback
+    # cannot rule out an ADR whose statements are in another currency.
+    currency_unverified: bool = False
+
 
 class Fundamentals(Protocol):
     """The slice of yfinance.Ticker we depend on: what a market-data source
@@ -139,8 +144,15 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
     # when the statements did load: a delisted ticker has the same near-empty
     # `.info` and no statements, and has to keep failing as "not found".
     quote_fallback: Optional[str] = None
+    currency_unverified = False
     if not financials.empty and not _has_quote_fields(info):
         quote_fallback = info_failure or _EMPTY_INFO_REASON
+        # A near-empty response can still name both currencies.
+        _refuse_mixed_currencies(symbol, info)
+        currency_unverified = not (
+            _currency_code(info.get("currency"))
+            and _currency_code(info.get("currency")) == _currency_code(info.get("financialCurrency"))
+        )
         info = {}
 
     # A fetch that raised is the data source failing to answer, which says
@@ -245,6 +257,7 @@ def build_company_data(symbol: str, tk: Fundamentals) -> CompanyData:
         quote_fallback=quote_fallback,
         shares_fallback=shares_fallback,
         currency=_currency_code(info.get("currency")) or None,
+        currency_unverified=currency_unverified,
     )
 
 
@@ -306,7 +319,8 @@ def _currency_code(value) -> str:
 def _refuse_mixed_currencies(symbol: str, info: dict) -> None:
     """An ADR's price is in the trading currency but its statements, cash and
     debt are in the home currency, and nothing here converts between them. A
-    missing field is not a mismatch: the `.info` fallback has no `.info` at all.
+    missing field is not a mismatch, so this alone cannot vouch for a company
+    whose `.info` did not answer: that case is marked `currency_unverified`.
     """
     trading = _currency_code(info.get("currency"))
     reporting = _currency_code(info.get("financialCurrency"))

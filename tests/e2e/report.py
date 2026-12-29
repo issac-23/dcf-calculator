@@ -87,6 +87,12 @@ def _say(caveat: Caveat) -> str:
             f": Yahoo's company info had no share count ({caveat.subject}), "
             "so shares come from the balance sheet. The price is still Yahoo's."
         )
+    if kind is CaveatKind.CURRENCY_UNVERIFIED:
+        return (
+            ": Yahoo's company info did not answer, so the currency of the "
+            "financial statements could not be checked against the price's. "
+            "Amounts carry no currency symbol."
+        )
     if kind is CaveatKind.WRONG_SECTOR:
         return (
             f" is in {caveat.subject}, where a free-cash-flow DCF "
